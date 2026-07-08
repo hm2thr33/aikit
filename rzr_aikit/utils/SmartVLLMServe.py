@@ -29,9 +29,14 @@ class SmartVLLMServe:
         Optional keyword overrides (handy when a field lacks a CLI flag or when you prefer pure Python).
         Each keyword must match an EngineArgs attribute name.
 
-    Raises
-    ------
-    ValueError - when an unknown flag is supplied.
+    Notes
+    -----
+    Flags not recognized by `vllm.EngineArgs` are treated as server/frontend-level
+    options for `vllm serve` (e.g. --enable-auto-tool-choice, --tool-call-parser,
+    --chat-template, --host, --port) and are stored on `self.server_args` for use
+    by `serve()`. They are never sent to the `run_vllm` probe, which only
+    understands EngineArgs. A typo in one of these flags will not raise here —
+    it will surface as a `vllm serve` startup error instead.
     """
 
     def __init__(self, model_or_path: str, *cli_flags: str, **kw_overrides: Any):
@@ -65,8 +70,13 @@ class SmartVLLMServe:
         # ---- 4.  Build EngineArgs object ---------------------------------------
         # parse_known_intermixed_args keeps argument order (Python >= 3.9).
         parsed, extra = parser.parse_known_intermixed_args(cli_argv)
-        if extra:
-            raise ValueError(f"Unrecognized EngineArgs flag(s): {extra}")
+        # Flags unknown to EngineArgs are server/frontend-level options for
+        # `vllm serve` (e.g. --enable-auto-tool-choice, --tool-call-parser,
+        # --chat-template, --host, --port). Keep them for serve(); they must
+        # not reach the run_vllm probe, which only understands EngineArgs.
+        self.server_args: List[str] = list(extra)
+        if self.server_args:
+            print(f"Passing through server-level flags to 'vllm serve': {self.server_args}")
 
         self.engine_args: EngineArgs = EngineArgs.from_cli_args(parsed)
 
@@ -347,7 +357,7 @@ class SmartVLLMServe:
         """
         args = self.get_cli_args()
 
-        cmd = ["vllm", "serve", *args[1:]]
+        cmd = ["vllm", "serve", *args[1:], *self.server_args]
 
         if host:
             cmd += ["--host", host]
