@@ -41,63 +41,14 @@ def metrics(
 
 @spinner("Retrieving model performance and resource utilization...", console=console)
 def _show_metrics():
-    from collections import defaultdict
-    from accelerate.utils import convert_bytes
-    import time
     from rzr_aikit.utils.mlib import get_cuda_gpu_infos, get_metrics, get_running_models
-    from rich import print
+    from rzr_aikit.metrics.stats import collect_model_stats, derive_display_rows
+    from accelerate.utils import convert_bytes
     from rich.table import Table
 
-    stats = defaultdict(dict)  # {model_name: {ttft: }}
-    for model in get_running_models():
-        stats[model.id]
-    metrics = get_metrics()
-    for metric in metrics:
-        if metric.name == "vllm:time_to_first_token_seconds":
-            for ttft_sample in metric.samples:
-                if ttft_sample.name == "vllm:time_to_first_token_seconds_count":
-                    stats[ttft_sample.labels["model_name"]][
-                        "ttft_count"
-                    ] = ttft_sample.value
-                elif ttft_sample.name == "vllm:time_to_first_token_seconds_sum":
-                    stats[ttft_sample.labels["model_name"]][
-                        "ttft_sum"
-                    ] = ttft_sample.value
-        elif metric.name == "vllm:request_success_created":
-            # no dedicated metric for start time, use _created for it
-            for time_sample in metric.samples:
-                stats[time_sample.labels["model_name"]]["time_ts"] = time_sample.value
-        elif metric.name == "vllm:time_per_output_token_seconds":
-            for trpt_sample in metric.samples:
-                if trpt_sample.name == "vllm:time_per_output_token_seconds_sum":
-                    stats[trpt_sample.labels["model_name"]][
-                        "trpt_sum"
-                    ] = trpt_sample.value
-                elif trpt_sample.name == "vllm:time_per_output_token_seconds_count":
-                    stats[trpt_sample.labels["model_name"]][
-                        "trpt_count"
-                    ] = trpt_sample.value
-        elif metric.name == "vllm:generation_tokens":
-            sample = metric.samples[0]
-            stats[sample.labels["model_name"]]["gtt"] = sample.value
-        elif metric.name == "vllm:e2e_request_latency_seconds":
-            samples = list(
-                filter(
-                    lambda s: s.name == "vllm:e2e_request_latency_seconds_bucket",
-                    reversed(metric.samples),
-                )
-            )
-            # get upper bound
-            for sam1, sam2 in zip(samples, samples[1:]):
-                if sam1.value > sam2.value:
-                    # TODO Consider number of requests as a gactor
-                    # stats[sam1.labels["model_name"]]["val"] = float(sam1.value)
-                    stats[sam1.labels["model_name"]]["bound"] = float(sam1.labels["le"])
-                    break
-            if "bound" not in stats[sam1.labels["model_name"]]:
-                stats[sam1.labels["model_name"]]["bound"] = float(
-                    samples[-1].labels["le"]
-                )
+    stats = collect_model_stats(
+        get_metrics(), model_ids=(model.id for model in get_running_models())
+    )
 
     table = Table(show_header=True, header_style="bold", box=None)
     table.add_column("Model Name", no_wrap=True)
@@ -106,30 +57,8 @@ def _show_metrics():
     table.add_column("Output Throughput (single)")
     table.add_column("Output Throughput (parallel)")
     table.add_row("", "", "", "", "")  # blank row for spacing
-    for model_name, model_stat in stats.items():
-        # not pythonic but the condition gets too long
-        try:
-            time_de = time.time() - model_stat["time_ts"]
-            time_str = time.strftime("%H:%M:%S", time.gmtime(time_de))
-        except KeyError:
-            time_str = None
-        try:
-            ttft_avg = model_stat["ttft_sum"] / model_stat["ttft_count"]
-            ttft_str = f"{ttft_avg * 1000:.2f} ms"
-        except (KeyError, ZeroDivisionError):
-            ttft_str = None
-        # this is statistically questionable but anyways
-        try:
-            token_per_sec = model_stat["trpt_count"] / model_stat["trpt_sum"]
-            token_str = f"{token_per_sec:.2f} tokens/sec"
-        except (KeyError, ZeroDivisionError):
-            token_str = None
-        try:
-            token_per_sec_par = model_stat["gtt"] / model_stat["bound"]
-            token_par_str = f"{token_per_sec_par:.2f} tokens/sec"
-        except (KeyError, ZeroDivisionError):
-            token_par_str = None
-        table.add_row(model_name, time_str, ttft_str, token_str, token_par_str)
+    for row in derive_display_rows(stats):
+        table.add_row(*row)
 
     perf_panel = Panel(
         table,
