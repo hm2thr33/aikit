@@ -95,6 +95,26 @@ services:
               capabilities: [gpu]
 
   # ---------------------------------------------------------------------------
+  # AIKit GPU Exporter - Hardware metrics for Grafana dashboards
+  # ---------------------------------------------------------------------------
+  # Exposes per-GPU temperature, power, fan, clocks and memory on port 9101.
+  # Scraped by Prometheus (job: aikit_gpu), visualised in the cluster dashboards.
+  aikit-gpu-exporter:
+    image: razerofficial/aikit:latest
+    container_name: aikit-gpu-exporter
+    network_mode: host
+    restart: unless-stopped
+    entrypoint: ["rzr-aikit"]
+    command: ["metrics", "serve", "--port", "9101"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # ---------------------------------------------------------------------------
   # Open WebUI - Conversational AI Interface
   # ---------------------------------------------------------------------------
   # Web-based chat interface for interacting with vLLM models

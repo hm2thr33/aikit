@@ -51,3 +51,23 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  # ---------------------------------------------------------------------------
+  # AIKit GPU Exporter - Hardware metrics for Grafana dashboards (Worker Node)
+  # ---------------------------------------------------------------------------
+  # Worker node exports per-GPU temperature, power, fan, clocks and memory on port 9101.
+  # Prometheus on head node scrapes <WORKER_IP>:9101 (see template in prometheus.yml).
+  aikit-gpu-exporter:
+    image: razerofficial/aikit:latest
+    container_name: aikit-gpu-exporter
+    network_mode: host
+    restart: unless-stopped
+    entrypoint: ["rzr-aikit"]
+    command: ["metrics", "serve", "--port", "9101"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
