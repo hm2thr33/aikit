@@ -18,6 +18,8 @@ class TestMetricsGroup:
         assert result.exit_code == 0
         # групою стає — help показує секцію Commands
         assert "Commands" in result.stdout
+        # a real subcommand is listed, not just the help-text phrase
+        assert "serve" in result.stdout
 
     def test_root_help_still_lists_metrics(self, runner, app):
         result = runner.invoke(app, ["--help"])
