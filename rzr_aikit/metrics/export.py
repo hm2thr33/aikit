@@ -103,9 +103,16 @@ def export(
         if prometheus:
             from rzr_aikit.metrics.export_range import write_range_workbook
 
-            write_range_workbook(
-                prometheus, parse_duration(last), parse_duration(step), output
-            )
+            try:
+                write_range_workbook(
+                    prometheus, parse_duration(last), parse_duration(step), output
+                )
+            except (URLError, OSError) as e:
+                console.print(
+                    f"Cannot reach Prometheus at {prometheus}: {e}",
+                    style="red",
+                )
+                raise typer.Exit(code=1)
         else:
             try:
                 metrics_text = fetch_metrics_text(url)

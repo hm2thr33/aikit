@@ -74,3 +74,37 @@ class TestSnapshotExport:
         )
         assert result.exit_code == 1
         assert "Is a model running" in result.stdout
+
+
+class TestRangeExportErrors:
+    @pytest.fixture
+    def runner(self):
+        return CliRunner()
+
+    @pytest.fixture
+    def app(self):
+        from rzr_aikit.cli import app as cli_app
+
+        return cli_app
+
+    def test_unreachable_prometheus_exits_nonzero(self, runner, app, tmp_path, mocker):
+        from urllib.error import URLError
+
+        mocker.patch(
+            "rzr_aikit.metrics.export_range.query_range",
+            side_effect=URLError("refused"),
+        )
+        result = runner.invoke(
+            app,
+            [
+                "metrics",
+                "export",
+                "--output",
+                str(tmp_path / "r.xlsx"),
+                "--prometheus",
+                "http://localhost:9",
+            ],
+        )
+        assert result.exit_code == 1
+        assert "Prometheus" in result.stdout
+        assert not isinstance(result.exception, URLError)

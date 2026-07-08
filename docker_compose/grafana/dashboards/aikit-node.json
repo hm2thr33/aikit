@@ -11,7 +11,7 @@
     {
       "name": "node", "label": "Node", "type": "query",
       "datasource": {"type": "prometheus", "uid": "P1809F7CD0C75ACF3"},
-      "query": {"query": "label_values(ray_node_gram_used, node)", "refId": "nodeVar"},
+      "query": {"query": "label_values({__name__=~\"ray_node_gram_used|rzr_gpu_temperature_celsius\"}, node)", "refId": "nodeVar"},
       "refresh": 2, "sort": 1, "includeAll": false, "multi": false
     }
   ]},
