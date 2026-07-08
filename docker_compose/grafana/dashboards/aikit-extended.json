@@ -54,14 +54,14 @@
       "transparent": true
     },
     {
-      "id": 1, "type": "stat", "title": "Nodes",
+      "id": 1, "type": "stat", "title": "Nodes", "transparent": true,
       "datasource": {"type": "prometheus", "uid": "P1809F7CD0C75ACF3"},
       "gridPos": {"h": 4, "w": 4, "x": 0, "y": 3},
       "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "green"}}, "overrides": []},
       "targets": [{"refId": "A", "expr": "count(count by(node) (ray_node_gram_used))", "instant": true}]
     },
     {
-      "id": 2, "type": "stat", "title": "GPUs",
+      "id": 2, "type": "stat", "title": "GPUs", "transparent": true,
       "datasource": {"type": "prometheus", "uid": "P1809F7CD0C75ACF3"},
       "gridPos": {"h": 4, "w": 4, "x": 4, "y": 3},
       "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": "green"}}, "overrides": []},
@@ -124,7 +124,7 @@
       "transparent": true
     },
     {
-      "id": 5, "type": "stat", "title": "Cluster Output Throughput",
+      "id": 5, "type": "stat", "title": "Cluster Output Throughput", "transparent": true,
       "datasource": {"type": "prometheus", "uid": "P1809F7CD0C75ACF3"},
       "gridPos": {"h": 4, "w": 4, "x": 16, "y": 3},
       "fieldConfig": {"defaults": {"unit": "none", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "yellow"}}, "overrides": []},
@@ -132,7 +132,7 @@
       "targets": [{"refId": "A", "expr": "sum(rate(vllm:generation_tokens_total[$__rate_interval]))", "legendFormat": "tok/s"}]
     },
     {
-      "id": 6, "type": "stat", "title": "TTFT p50",
+      "id": 6, "type": "stat", "title": "TTFT p50", "transparent": true,
       "datasource": {"type": "prometheus", "uid": "P1809F7CD0C75ACF3"},
       "gridPos": {"h": 4, "w": 4, "x": 20, "y": 3},
       "fieldConfig": {"defaults": {"unit": "s", "color": {"mode": "fixed", "fixedColor": "green"}}, "overrides": []},
