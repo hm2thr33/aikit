@@ -39,12 +39,14 @@ def collect_model_stats(metric_families, model_ids=()):
                     reversed(metric.samples),
                 )
             )
+            last = None
             for sam1, sam2 in zip(samples, samples[1:]):
+                last = sam1
                 if sam1.value > sam2.value:
                     stats[sam1.labels["model_name"]]["bound"] = float(sam1.labels["le"])
                     break
-            if samples and "bound" not in stats[samples[0].labels["model_name"]]:
-                stats[samples[0].labels["model_name"]]["bound"] = float(samples[-1].labels["le"])
+            if last is not None and "bound" not in stats[last.labels["model_name"]]:
+                stats[last.labels["model_name"]]["bound"] = float(samples[-1].labels["le"])
     return stats
 
 

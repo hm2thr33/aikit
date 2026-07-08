@@ -31,6 +31,42 @@ class TestCollectModelStats:
         assert "idle-model" in stats
 
 
+E2E_MULTI_MODEL_METRICS = """\
+# TYPE vllm:e2e_request_latency_seconds histogram
+vllm:e2e_request_latency_seconds_bucket{le="1.0",model_name="model-a"} 2
+vllm:e2e_request_latency_seconds_bucket{le="10.0",model_name="model-a"} 5
+vllm:e2e_request_latency_seconds_bucket{le="+Inf",model_name="model-a"} 5
+vllm:e2e_request_latency_seconds_count{model_name="model-a"} 5
+vllm:e2e_request_latency_seconds_sum{model_name="model-a"} 12.0
+vllm:e2e_request_latency_seconds_bucket{le="1.0",model_name="model-b"} 0
+vllm:e2e_request_latency_seconds_bucket{le="+Inf",model_name="model-b"} 0
+vllm:e2e_request_latency_seconds_count{model_name="model-b"} 0
+vllm:e2e_request_latency_seconds_sum{model_name="model-b"} 0.0
+"""
+
+
+class TestE2eLatencyBoundAttribution:
+    def test_flat_bucket_model_gets_no_borrowed_bound(self):
+        """Regression: with two models in one e2e histogram family, a model with
+        flat (all-equal) buckets must NOT be assigned a "bound" fabricated from
+        another model's `le` label by the fallback branch.
+
+        In reversed/filtered order model-b's buckets come first (samples[0] is
+        model-b's +Inf bucket) and model-a trips the break. The original inline
+        code keyed the fallback off the loop variable (the breaking sample,
+        whose bound was just set), so no fallback write happened. Keying off
+        samples[0] instead silently gives model-b a bound borrowed from
+        model-a's le.
+        """
+        from rzr_aikit.metrics.stats import collect_model_stats
+
+        families = list(text_string_to_metric_families(E2E_MULTI_MODEL_METRICS))
+        stats = collect_model_stats(families)
+
+        assert stats["model-a"]["bound"] == 10.0
+        assert "bound" not in stats["model-b"]
+
+
 class TestDeriveDisplayRows:
     def test_derives_human_readable_strings(self):
         from rzr_aikit.metrics.stats import collect_model_stats, derive_display_rows
