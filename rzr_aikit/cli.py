@@ -3,6 +3,7 @@ import typer
 from rzr_aikit import model_app
 from rzr_aikit import cluster_app
 from rzr_aikit import ui_app
+from rzr_aikit import metrics_app
 
 from rzr_aikit.model import list
 from rzr_aikit.model import run
@@ -51,8 +52,8 @@ app.add_typer(cluster_app, name="cluster")
 # Register UI commands
 app.add_typer(ui_app, name="ui")
 
-# Register root-level commands
-app.command(name="metrics")(metrics.metrics)
+# Register Metrics commands
+app.add_typer(metrics_app, name="metrics")
 
 if __name__ == "__main__":
     app()

@@ -24,6 +24,10 @@ def add_help_option():
 model_app = typer.Typer(help="Commands to manage models.", add_help_option=False)
 cluster_app = typer.Typer(help="Commands to manage clusters.", add_help_option=False)
 ui_app = typer.Typer(help="Commands to manage image generation UI.", add_help_option=False)
+metrics_app = typer.Typer(
+    help="Commands to retrieve and export model and hardware metrics.",
+    add_help_option=False,
+)
 
 model_app.callback(invoke_without_command=True)(add_help_option())
 cluster_app.callback(invoke_without_command=True)(add_help_option())

@@ -5,12 +5,13 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.bar import Bar
 
+from rzr_aikit import metrics_app
 from rzr_aikit.utils.spinner import spinner
 
 console = Console()
 
 
-@spinner("Retrieving model performance and resource utilization...", console=console)
+@metrics_app.callback(invoke_without_command=True)
 def metrics(
     ctx: typer.Context,
     help: Annotated[
@@ -33,7 +34,13 @@ def metrics(
     if help:
         typer.echo(ctx.get_help())
         raise typer.Exit()
+    if ctx.invoked_subcommand is not None:
+        return
+    _show_metrics()
 
+
+@spinner("Retrieving model performance and resource utilization...", console=console)
+def _show_metrics():
     from collections import defaultdict
     from accelerate.utils import convert_bytes
     import time

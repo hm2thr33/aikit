@@ -127,7 +127,7 @@ RUN uv export --frozen --no-hashes --extra dev -o /tmp/rzr-requirements.txt && \
     uv pip install --system -r /tmp/rzr-requirements.txt && \
     uv pip install --system --no-deps . && \
     cd tests && \
-    pytest model
+    pytest
 
 # =============================================================================
 # Stage 6: Jupyter Extension Build
