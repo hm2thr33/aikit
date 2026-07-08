@@ -109,3 +109,8 @@ def stop():
                 stop_process(proc)
             except Exception:
                 pass
+
+    from rzr_aikit.utils.ray_lifecycle import teardown_ray_if_owned
+
+    if teardown_ray_if_owned():
+        print("--> Stopped the Ray cluster that was started by 'model run'.")

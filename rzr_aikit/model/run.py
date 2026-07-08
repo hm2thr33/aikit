@@ -109,16 +109,23 @@ def run(
     console.print(f"model : {model}", style="green", highlight=False)
     console.print(f"flags : {flags}", style="yellow")
 
+    from rzr_aikit.utils.ray_lifecycle import mark_ray_owned, raylet_running
+
+    ray_was_running = raylet_running()
+
     gpu = GPUStatus()
     if "JPY_PARENT_PID" in os.environ:
         engine = run_model(ctx, model, omni)
-        if engine:
-            start_server(engine)
+        process = start_server(engine) if engine else None
     else:
         with Live(gpu, console=console, refresh_per_second=8, transient=True):
             engine = run_model(ctx, model, omni)
-            if engine:
-                start_server(engine)
+            process = start_server(engine) if engine else None
+
+    if process is not None and not ray_was_running and raylet_running():
+        # vLLM implicitly started a Ray cluster for this run — remember that
+        # so `model stop` can tear it down (see rzr_aikit/utils/ray_lifecycle.py)
+        mark_ray_owned()
 
 
 @spinner("Optimizing parameters...", console=console)
