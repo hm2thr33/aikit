@@ -26,6 +26,9 @@ scrape_configs:
       - targets: ['localhost:8000']
         labels:
           node: head
+          role: head
+          # Set to this machine's hostname (shown on the Extended dashboard)
+          hostname: head
 
   # Ray Cluster Head Node Metrics
   # Collects metrics from the Ray head node (resource usage, task execution, etc.)
@@ -34,6 +37,9 @@ scrape_configs:
       - targets: ['localhost:8080']
         labels:
           node: head
+          role: head
+          # Set to this machine's hostname (shown on the Extended dashboard)
+          hostname: head
 
   # AIKit GPU exporter (temperature, power, fan, clocks) — started by
   # `rzr-aikit metrics serve` (see aikit-gpu-exporter service in docker-compose.yaml)
@@ -42,6 +48,9 @@ scrape_configs:
       - targets: ['localhost:9101']
         labels:
           node: head
+          role: head
+          # Set to this machine's hostname (shown on the Extended dashboard)
+          hostname: head
 
   # ---------------------------------------------------------------------------
   # Worker nodes: copy the block below once per worker. Replace the IP with the
@@ -53,9 +62,15 @@ scrape_configs:
   #     - targets: ['192.168.8.6:8080']
   #       labels:
   #         node: worker-1
+  #         role: worker
+  #         # Set to this machine's hostname (shown on the Extended dashboard)
+  #         hostname: worker-1
   # - job_name: aikit_gpu_worker_1
   #   static_configs:
   #     - targets: ['192.168.8.6:9101']
   #       labels:
   #         node: worker-1
+  #         role: worker
+  #         # Set to this machine's hostname (shown on the Extended dashboard)
+  #         hostname: worker-1
 
