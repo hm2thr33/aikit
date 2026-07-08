@@ -14,6 +14,7 @@ from rzr_aikit.model import stop
 from rzr_aikit.model import generate
 from rzr_aikit.metrics import metrics
 from rzr_aikit.metrics import exporter
+from rzr_aikit.metrics import export
 from rzr_aikit.ui import run
 from rzr_aikit.ui import stop
 
