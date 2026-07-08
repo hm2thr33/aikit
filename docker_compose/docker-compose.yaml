@@ -75,6 +75,10 @@ services:
     stdin_open: true
     tty: true
     restart: unless-stopped
+    # Run tini as PID 1 to reap orphaned child processes: without it,
+    # killed Ray/vLLM processes stay as zombies (bash entrypoint does not
+    # reap them), which hangs `ray stop` and `rzr-aikit model stop`.
+    init: true
     ipc: host
     entrypoint: ["bash", "-l"]
     command: >
