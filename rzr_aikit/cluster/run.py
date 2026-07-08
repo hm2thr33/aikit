@@ -28,10 +28,11 @@ class CustomCommand(TyperCommand):
 )
 def run(
     ctx: typer.Context,
-    ifname: str = typer.Option(
-        "eth0",
+    ifname: str | None = typer.Option(
+        None,
         "--ifname",
-        help="Specify the network interface for NCCL_SOCKET_IFNAME and GLOO_SOCKET_IFNAME",
+        help="Specify the network interface for NCCL_SOCKET_IFNAME and GLOO_SOCKET_IFNAME. "
+        "Defaults to the interface of the default route.",
     ),
     dashboard_host: str = typer.Option(
         "0.0.0.0", "--dashboard-host", help="Specify the host IP for the Ray dashboard"
@@ -73,6 +74,10 @@ def run(
         $ rzr-aikit cluster run --ifname eth0 --health-check-timeout-ms 60000
         $ rzr-aikit cluster run --dashboard-host 0.0.0.0 --log-level debug
     """
+    from rzr_aikit.utils.netif import resolve_ifname
+
+    ifname = resolve_ifname(ifname)
+
     options = []
 
     # --ifname

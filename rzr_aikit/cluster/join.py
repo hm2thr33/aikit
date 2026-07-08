@@ -28,10 +28,11 @@ class CustomCommand(TyperCommand):
 )
 def join(
     ctx: typer.Context,
-    ifname: str = typer.Option(
-        "eth0",
+    ifname: str | None = typer.Option(
+        None,
         "--ifname",
-        help="Specify the network interface for NCCL_SOCKET_IFNAME and GLOO_SOCKET_IFNAME",
+        help="Specify the network interface for NCCL_SOCKET_IFNAME and GLOO_SOCKET_IFNAME. "
+        "Defaults to the interface of the default route.",
     ),
     address: str | None = typer.Option(
         None,
@@ -76,6 +77,10 @@ def join(
         $ rzr-aikit cluster join --address 192.168.1.100:6379 --health-check-timeout-ms 60000
         $ rzr-aikit cluster join --address 192.168.1.100:6379 --cuda-visible-devices "0,1"
     """
+    from rzr_aikit.utils.netif import resolve_ifname
+
+    ifname = resolve_ifname(ifname)
+
     options = []
 
     # --ifname
@@ -137,5 +142,5 @@ def join(
         print(f"Command failed with exit code {e.returncode}")
         return
     except FileNotFoundError:
-        print("Command not found: start_ray_head")
+        print("Command not found: start_ray_worker")
         return
