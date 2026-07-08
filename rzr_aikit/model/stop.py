@@ -33,46 +33,48 @@ def find_vllm_processes():
 
 def stop_process(process: psutil.Process):
     """
-    Stops a given process gracefully, with a fallback to a force kill.
+    Stops a process and its children gracefully, with a fallback to force kill.
     """
     try:
         pid = process.pid
         print(f"--> Found VLLM process with PID: {pid}")
-        # print(f"    Command: {' '.join(process.cmdline())}")
 
-        # 1. Try to terminate gracefully (sends SIGTERM)
+        # Collect the whole tree first: tensor-parallel serving spawns
+        # EngineCore workers that hold GPU memory and are not stopped by
+        # terminating the parent alone.
+        procs = [process]
+        try:
+            procs += process.children(recursive=True)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            pass
+
         print(f"--> Attempting to terminate process {pid} gracefully...")
+        for proc in procs:
+            try:
+                proc.terminate()
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
 
-        import subprocess
-        import os
-        import contextlib
+        gone, alive = psutil.wait_procs(procs, timeout=15)
+        if alive:
+            print(f"!! {len(alive)} process(es) did not terminate gracefully. Forcing kill...")
+            for proc in alive:
+                try:
+                    proc.kill()
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    pass
+            # Bounded wait: without an init process a killed child can stay
+            # a zombie forever, and an unbounded wait() would hang here.
+            gone, alive = psutil.wait_procs(alive, timeout=10)
 
-        with open(os.devnull, "w") as devnull:
-            with contextlib.redirect_stdout(devnull), contextlib.redirect_stderr(
-                devnull
-            ):
-                # subprocess.run(
-                #     ["bash", "-c", f"exec {pid} 1>/dev/null 2>/dev/null || true"],
-                #     stdout=subprocess.DEVNULL,
-                #     stderr=subprocess.DEVNULL,
-                #     timeout=1,
-                # )
-                process.terminate()
+        if alive:
+            print(
+                f"!! {len(alive)} process(es) still listed after SIGKILL "
+                "(zombie or stuck in the kernel); not waiting further."
+            )
+        else:
+            print(f"--> Process {pid} stopped successfully.")
 
-                # 2. Wait for the process to die
-                process.wait(timeout=15)  # Wait up to 15 seconds
-
-        print(f"--> Process {pid} stopped successfully.")
-
-    except psutil.TimeoutExpired:
-        # 3. If it's still alive, force kill it (sends SIGKILL)
-        print(f"!! Process {pid} did not terminate gracefully. Forcing kill...")
-        process.kill()
-        process.wait()  # Wait for the kill to complete
-        print(f"--> Process {pid} killed.")
-    except psutil.NoSuchProcess:
-        # The process was already gone
-        print(f"--> Process {pid} was already stopped.")
     except Exception as e:
         print(f"!! An error occurred while trying to stop process {pid}: {e}")
 
@@ -95,22 +97,23 @@ def stop():
         $ rzr-aikit model stop
     """
     print("Searching for running VLLM processes...")
-    vllm_processes = find_vllm_processes()
+    try:
+        vllm_processes = find_vllm_processes()
 
-    if not vllm_processes:
-        print("No running VLLM processes found.")
-    elif len(vllm_processes) == 1:
-        stop_process(vllm_processes[0])
-    else:
-        print(f"!! Found {len(vllm_processes)} VLLM processes. stop them one by one")
-        for proc in vllm_processes:
-            try:
-                print(f"  - PID: {proc.pid}")
-                stop_process(proc)
-            except Exception:
-                pass
+        if not vllm_processes:
+            print("No running VLLM processes found.")
+        elif len(vllm_processes) == 1:
+            stop_process(vllm_processes[0])
+        else:
+            print(f"!! Found {len(vllm_processes)} VLLM processes. stop them one by one")
+            for proc in vllm_processes:
+                try:
+                    print(f"  - PID: {proc.pid}")
+                    stop_process(proc)
+                except Exception:
+                    pass
+    finally:
+        from rzr_aikit.utils.ray_lifecycle import teardown_ray_if_owned
 
-    from rzr_aikit.utils.ray_lifecycle import teardown_ray_if_owned
-
-    if teardown_ray_if_owned():
-        print("--> Stopped the Ray cluster that was started by 'model run'.")
+        if teardown_ray_if_owned():
+            print("--> Stopped the Ray cluster that was started by 'model run'.")

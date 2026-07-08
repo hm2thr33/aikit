@@ -16,8 +16,12 @@ def raylet_running() -> bool:
     """Return True when a raylet process is running on this machine."""
     import psutil
 
-    for process in psutil.process_iter(["name", "cmdline"]):
+    for process in psutil.process_iter(["name", "cmdline", "status"]):
         try:
+            if process.info.get("status") == psutil.STATUS_ZOMBIE:
+                # A <defunct> raylet is dead; counting it as running would
+                # make `model run` skip the ownership marker.
+                continue
             if "raylet" in (process.info["name"] or ""):
                 return True
         except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):

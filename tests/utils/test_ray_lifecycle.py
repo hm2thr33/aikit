@@ -30,7 +30,11 @@ class TestRayLifecycle:
         from rzr_aikit.utils import ray_lifecycle
 
         proc = mocker.MagicMock()
-        proc.info = {"name": "raylet", "cmdline": ["/usr/bin/raylet"]}
+        proc.info = {
+            "name": "raylet",
+            "cmdline": ["/usr/bin/raylet"],
+            "status": "sleeping",
+        }
         mocker.patch("psutil.process_iter", return_value=[proc])
         assert ray_lifecycle.raylet_running() is True
 
@@ -38,4 +42,18 @@ class TestRayLifecycle:
         from rzr_aikit.utils import ray_lifecycle
 
         mocker.patch("psutil.process_iter", return_value=[])
+        assert ray_lifecycle.raylet_running() is False
+
+    def test_raylet_running_ignores_zombies(self, mocker):
+        import psutil
+
+        from rzr_aikit.utils import ray_lifecycle
+
+        proc = mocker.MagicMock()
+        proc.info = {
+            "name": "raylet",
+            "cmdline": [],
+            "status": psutil.STATUS_ZOMBIE,
+        }
+        mocker.patch("psutil.process_iter", return_value=[proc])
         assert ray_lifecycle.raylet_running() is False
