@@ -18,31 +18,44 @@ global:
   scrape_interval: 5s      # How frequently to scrape targets
   scrape_timeout: 1s       # Timeout for each scrape request
 
-# -----------------------------------------------------------------------------
-# Scrape Configurations
-# -----------------------------------------------------------------------------
 scrape_configs:
   # vLLM Inference Server Metrics
   # Collects performance metrics from the vLLM model serving endpoint
   - job_name: aikit_vllm
     static_configs:
       - targets: ['localhost:8000']
+        labels:
+          node: head
 
   # Ray Cluster Head Node Metrics
   # Collects metrics from the Ray head node (resource usage, task execution, etc.)
   - job_name: ray
     static_configs:
       - targets: ['localhost:8080']
+        labels:
+          node: head
 
-  # Ray Cluster Worker Nodes (Example)
-  # Uncomment and configure for each additional worker node
+  # AIKit GPU exporter (temperature, power, fan, clocks) — started by
+  # `rzr-aikit metrics serve` (see aikit-gpu-exporter service in docker-compose.yaml)
+  - job_name: aikit_gpu
+    static_configs:
+      - targets: ['localhost:9101']
+        labels:
+          node: head
+
+  # ---------------------------------------------------------------------------
+  # Worker nodes: copy the block below once per worker. Replace the IP with the
+  # worker address and give each worker a unique `node` label — dashboards use
+  # this label to group and drill down per node.
+  # ---------------------------------------------------------------------------
   # - job_name: ray_worker_1
   #   static_configs:
   #     - targets: ['192.168.8.6:8080']
-
-  # Prometheus Self-Monitoring (Optional)
-  # Uncomment to monitor Prometheus itself
-  # - job_name: prometheus
+  #       labels:
+  #         node: worker-1
+  # - job_name: aikit_gpu_worker_1
   #   static_configs:
-  #     - targets: ['localhost:9090']
+  #     - targets: ['192.168.8.6:9101']
+  #       labels:
+  #         node: worker-1
 
