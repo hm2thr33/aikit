@@ -1,3 +1,47 @@
+import sys
+
+
+class FakeNVMLError(Exception):
+    pass
+
+
+class TestReadGpuSamples:
+    def test_skips_gpu_with_enumeration_error(self, mocker):
+        from rzr_aikit.metrics import exporter
+
+        fake = mocker.MagicMock()
+        fake.NVMLError = FakeNVMLError
+        fake.NVML_TEMPERATURE_GPU = 0
+        fake.NVML_CLOCK_SM = 1
+        fake.nvmlDeviceGetCount.return_value = 2
+
+        def get_handle(index):
+            if index == 0:
+                raise FakeNVMLError("no such device")
+            return f"handle-{index}"
+
+        fake.nvmlDeviceGetHandleByIndex.side_effect = get_handle
+        fake.nvmlDeviceGetName.return_value = "NVIDIA GeForce RTX 3090"
+        fake.nvmlDeviceGetUUID.return_value = "GPU-bbbb"
+        fake.nvmlDeviceGetTemperature.return_value = 70
+        fake.nvmlDeviceGetPowerUsage.return_value = 250000
+        fake.nvmlDeviceGetEnforcedPowerLimit.return_value = 350000
+        fake.nvmlDeviceGetFanSpeed.return_value = 40
+        fake.nvmlDeviceGetClockInfo.return_value = 1500
+        fake.nvmlDeviceGetUtilizationRates.return_value = mocker.MagicMock(gpu=55)
+        mem = mocker.MagicMock()
+        mem.used = 1024
+        mem.total = 2048
+        fake.nvmlDeviceGetMemoryInfo.return_value = mem
+
+        mocker.patch.dict(sys.modules, {"pynvml": fake})
+
+        samples = exporter._read_gpu_samples()
+
+        assert len(samples) == 1
+        assert samples[0]["gpu"] == "1"
+
+
 class TestGPUCollector:
     def test_collector_yields_gauges_with_labels(self, mocker):
         from rzr_aikit.metrics import exporter

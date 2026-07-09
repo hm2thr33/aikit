@@ -32,12 +32,16 @@ def _read_gpu_samples() -> list[dict]:
 
     samples = []
     for index in range(pynvml.nvmlDeviceGetCount()):
-        handle = pynvml.nvmlDeviceGetHandleByIndex(index)
-        sample = {
-            "gpu": str(index),
-            "name": pynvml.nvmlDeviceGetName(handle),
-            "uuid": pynvml.nvmlDeviceGetUUID(handle),
-        }
+        try:
+            handle = pynvml.nvmlDeviceGetHandleByIndex(index)
+            sample = {
+                "gpu": str(index),
+                "name": pynvml.nvmlDeviceGetName(handle),
+                "uuid": pynvml.nvmlDeviceGetUUID(handle),
+            }
+        except pynvml.NVMLError:
+            # device disappeared or is unqueryable — skip it, keep the rest
+            continue
         readers = {
             "temperature_celsius": lambda h=handle: float(
                 pynvml.nvmlDeviceGetTemperature(h, pynvml.NVML_TEMPERATURE_GPU)
@@ -121,6 +125,15 @@ def serve(
         f"GPU metrics exporter listening on http://0.0.0.0:{port}/metrics",
         style="green",
     )
+
+    import signal
+
+    def _handle_sigterm(signum, frame):
+        console.print("Received SIGTERM, shutting down GPU metrics exporter.")
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, _handle_sigterm)
+
     try:
         while True:
             time.sleep(3600)
