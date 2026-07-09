@@ -56,6 +56,8 @@ class TestStopProcess:
 
         captured = capsys.readouterr()
         assert "stopped successfully" in captured.out
+        assert "Forcing kill" in captured.out
+        assert "[200, 201]" in captured.out
 
     def test_stop_process_gives_up_on_zombies(self, mocker, capsys):
         from rzr_aikit.model import stop
@@ -78,6 +80,7 @@ class TestStopProcess:
         captured = capsys.readouterr()
         normalized = " ".join(captured.out.split())
         assert "not waiting further" in normalized
+        assert "[300]" in normalized
 
     def test_stop_process_handles_parent_dying_before_children_lookup(self, mocker):
         from rzr_aikit.model import stop

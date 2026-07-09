@@ -204,6 +204,7 @@ def start_server(engine):
     """
     try:
         import re
+        from collections import deque
 
         route_regex = re.compile(r"INFO\s+\S+:\d+:\s*(.*)")
         start_regex = re.compile(r"INFO:\s*(.*)")
@@ -212,16 +213,24 @@ def start_server(engine):
         process = engine.serve(extra=extra_args)
         start_print = False
         error_msg = None
+        log_tail = deque(maxlen=20)
         with open("/tmp/rzr_aikit.log", "r") as log_file:
             while True:
                 piped_output = log_file.readline()
+                if piped_output:
+                    log_tail.append(piped_output)
                 if "Max retries exceeded" in piped_output:
                     raise Exception("Unable to establish connection to huggingface.co")
                 # capture the first error message shown
                 if "Error" in piped_output and error_msg is None:
                     error_msg = piped_output
                 if not piped_output and process.poll() is not None:
-                    raise Exception(error_msg)
+                    detail = error_msg or "".join(log_tail).strip() or "no output captured"
+                    raise Exception(
+                        f"vllm serve exited during startup. Last log output:\n{detail}"
+                        if error_msg is None
+                        else error_msg
+                    )
                 if "Starting vLLM API server" in piped_output:
                     start_print = True
                 if start_print:
@@ -235,5 +244,5 @@ def start_server(engine):
                     )
                     return process
     except Exception as e:
-        console.print(f"Error starting server: {e}")
+        console.print(f"Error starting server: {e}", markup=False)
         return None

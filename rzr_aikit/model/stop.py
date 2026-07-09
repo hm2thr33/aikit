@@ -57,7 +57,10 @@ def stop_process(process: psutil.Process):
 
         gone, alive = psutil.wait_procs(procs, timeout=15)
         if alive:
-            print(f"!! {len(alive)} process(es) did not terminate gracefully. Forcing kill...")
+            print(
+                f"!! {len(alive)} process(es) did not terminate gracefully. "
+                f"Forcing kill: {[p.pid for p in alive]}"
+            )
             for proc in alive:
                 try:
                     proc.kill()
@@ -70,7 +73,7 @@ def stop_process(process: psutil.Process):
         if alive:
             print(
                 f"!! {len(alive)} process(es) still listed after SIGKILL "
-                "(zombie or stuck in the kernel); not waiting further."
+                f"(zombie or stuck in the kernel); not waiting further: {[p.pid for p in alive]}"
             )
         else:
             print(f"--> Process {pid} stopped successfully.")
