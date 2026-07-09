@@ -41,6 +41,7 @@ def write_range_workbook(
 ) -> None:
     """Write one sheet per RANGE_QUERIES metric; rows = timestamps, cols = series."""
     import time as time_module
+    from datetime import datetime, timezone
 
     from openpyxl import Workbook
 
@@ -57,13 +58,19 @@ def write_range_workbook(
             continue
         sheet.append(
             ["timestamp"]
-            + [json.dumps(s["metric"], sort_keys=True) for s in series]
+            + [
+                json.dumps(
+                    {k: v for k, v in s["metric"].items() if k != "__name__"},
+                    sort_keys=True,
+                )
+                for s in series
+            ]
         )
         timestamps = sorted({ts for s in series for ts, _ in s["values"]})
         value_maps = [{ts: value for ts, value in s["values"]} for s in series]
         for ts in timestamps:
             sheet.append(
-                [ts]
+                [datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()]
                 + [
                     float(value_map[ts]) if ts in value_map else None
                     for value_map in value_maps
